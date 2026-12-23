@@ -1,11 +1,588 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Claricam - Versi 1.0</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========== LAYAR INTRO & TENTANG ========== */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #1c1c1e 0%, #000000 70%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #intro-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    .intro-logo {
+      width: 132px;
+      height: 132px;
+      border-radius: 30px;
+      object-fit: cover;
+      box-shadow: 0 12px 40px rgba(212, 175, 55, 0.25);
+      border: 1.5px solid rgba(212, 175, 55, 0.45);
+      margin-bottom: 24px;
+    }
+
+    .intro-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .intro-version {
+      font-size: 14px;
+      color: #d4af37;
+      letter-spacing: 1px;
+      margin-bottom: 28px;
+    }
+
+    .intro-credit-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 18px 28px;
+      margin-bottom: 32px;
+      width: 100%;
+      max-width: 290px;
+    }
+
+    .credit-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: rgba(255, 255, 255, 0.55);
+      margin-bottom: 4px;
+    }
+
+    .credit-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 14px;
+    }
+
+    .credit-name:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn-start {
+      background: #ffd60a;
+      color: #000;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 40px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn-start:active {
+      transform: scale(0.95);
+      opacity: 0.85;
+    }
+
+    /* ========== LAYAR UTAMA KAMERA ========== */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 20;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .icon-btn.active {
+      background: #ffd60a;
+      color: #000;
+    }
+
+    .viewfinder-wrap {
+      position: relative;
+      flex: 1;
+      background: #111;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#camera {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.25s ease, filter 0.3s ease;
+    }
+
+    #focus-ring {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border: 1.5px solid #ffd60a;
+      border-radius: 8px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.2);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #focus-ring.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .live-badge {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.65);
+      color: #ffd60a;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .live-badge.show {
+      display: block;
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 900;
+      transition: opacity 0.15s ease;
+    }
+
+    /* ========== ZOOM & LUT BAR ========== */
+    .sub-controls {
+      background: #000;
+      padding: 8px 14px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .zoom-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .zoom-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .zoom-btn.active {
+      background: #ffd60a;
+      color: #000;
+    }
+
+    .lut-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .lut-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lut-pill {
+      flex-shrink: 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ddd;
+      border: 1px solid transparent;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .lut-pill.active {
+      border-color: #ffd60a;
+      color: #ffd60a;
+      background: rgba(255, 214, 10, 0.12);
+    }
+
+    /* ========== MODE & SHUTTER ========== */
+    .mode-bar {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      padding: 10px 0 8px;
+      background: #000;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .mode-btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      transition: color 0.2s;
+    }
+
+    .mode-btn.active {
+      color: #ffd60a;
+    }
+
+    .bottom-bar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 12px 24px 28px;
+      background: #000;
+    }
+
+    .thumb-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: #222;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #888;
+    }
+
+    .thumb-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .shutter-outer {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .shutter-inner {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #fff;
+      transition: all 0.2s ease;
+    }
+
+    .shutter-inner.video-mode {
+      background: #ff3b30;
+    }
+
+    .shutter-inner.recording {
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+    }
+
+    .switch-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    canvas { display: none; }
+  </style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+
+  <!-- LAYAR INTRO & TENTANG -->
+  <div id="intro-screen">
+    <img src="1000001997.jpg" alt="Logo Claricam" class="intro-logo" />
+    <h1 class="intro-title">Claricam</h1>
+    <p class="intro-version">Versi 1.0</p>
+
+    <div class="intro-credit-box">
+      <div class="credit-label">Special Thanks</div>
+      <div class="credit-name">Arkhan dan Radit</div>
+
+      <div class="credit-label">Developer by</div>
+      <div class="credit-name">Arkhan</div>
+    </div>
+
+    <button class="btn-start" onclick="closeIntro()">Buka Kamera</button>
+  </div>
+
+  <!-- EFEK FLASH -->
+  <div class="flash-overlay" id="flash-overlay"></div>
+
+  <!-- BAR ATAS -->
+  <div class="top-bar">
+    <button class="icon-btn" id="btn-flash" onclick="toggleFlash()">⚡ Flash</button>
+    <button class="icon-btn" id="btn-live" onclick="toggleLive()">◎ Live</button>
+    <button class="icon-btn" id="btn-log" onclick="toggleLog()">LOG</button>
+    <button class="icon-btn" onclick="openIntro()">Tentang</button>
+  </div>
+
+  <!-- VIEWFINDER KAMERA -->
+  <div class="viewfinder-wrap" id="viewfinder" onclick="showFocus(event)">
+    <video id="camera" autoplay playsinline muted></video>
+    <div id="focus-ring"></div>
+    <div class="live-badge" id="live-badge">LIVE</div>
+  </div>
+
+  <!-- ZOOM & LUT -->
+  <div class="sub-controls">
+    <div class="zoom-bar">
+      <button class="zoom-btn active" onclick="setZoom(1, this)">1x</button>
+      <button class="zoom-btn" onclick="setZoom(1.5, this)">1.5x</button>
+      <button class="zoom-btn" onclick="setZoom(2, this)">2x</button>
+    </div>
+    <div class="lut-bar">
+      <button class="lut-pill active" onclick="setLUT('none', this)">Normal</button>
+      <button class="lut-pill" onclick="setLUT('cinema', this)">Teal &amp; Orange</button>
+      <button class="lut-pill" onclick="setLUT('warm', this)">Warm Gold</button>
+      <button class="lut-pill" onclick="setLUT('mono', this)">Noir B&amp;W</button>
+      <button class="lut-pill" onclick="setLUT('vivid', this)">Vivid</button>
+    </div>
+  </div>
+
+  <!-- MODE KAMERA -->
+  <div class="mode-bar">
+    <button class="mode-btn" onclick="setMode('sinematik', this)">SINEMATIK</button>
+    <button class="mode-btn" onclick="setMode('video', this)">VIDEO</button>
+    <button class="mode-btn active" onclick="setMode('foto', this)">FOTO</button>
+    <button class="mode-btn" onclick="setMode('malam', this)">MALAM</button>
+  </div>
+
+  <!-- BAR BAWAH / SHUTTER -->
+  <div class="bottom-bar">
+    <div class="thumb-preview" id="thumb-preview" onclick="downloadLast()">Kosong</div>
+    <div class="shutter-outer" onclick="capture()">
+      <div class="shutter-inner" id="shutter-inner"></div>
+    </div>
+    <button class="switch-btn" onclick="switchCamera()">⇄</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('canvas');
+    const intro = document.getElementById('intro-screen');
+    const shutterInner = document.getElementById('shutter-inner');
+    const liveBadge = document.getElementById('live-badge');
+    const flashOverlay = document.getElementById('flash-overlay');
+
+    let stream = null;
+    let facingMode = 'environment';
+    let currentMode = 'foto';
+    let currentLUT = 'none';
+    let isFlash = false;
+    let isLive = false;
+    let isLog = false;
+    let isRecording = false;
+    let lastPhotoUrl = null;
+    let currentZoom = 1;
+
+    const lutFilters = {
+      none: '',
+      cinema: 'contrast(1.15) saturate(1.1) sepia(0.15) hue-rotate(-10deg)',
+      warm: 'sepia(0.25) saturate(1.2) brightness(1.05)',
+      mono: 'grayscale(1) contrast(1.25)',
+      vivid: 'saturate(1.45) contrast(1.1)'
+    };
+
+    function closeIntro() {
+      intro.classList.add('hidden');
+      startCamera();
+    }
+
+    function openIntro() {
+      intro.classList.remove('hidden');
+    }
+
+    async function startCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode },
+          audio: false
+        });
+        video.srcObject = stream;
+      } catch (err) {
+        alert('Izin kamera belum aktif atau tidak didukung browser ini.');
+      }
+    }
+
+    function switchCamera() {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    }
+
+    function applyFilters() {
+      let f = lutFilters[currentLUT] || '';
+      if (isLog) f += ' contrast(0.75) saturate(0.65) brightness(1.08)';
+      if (currentMode === 'malam') f += ' brightness(1.25) contrast(1.08)';
+      if (currentMode === 'sinematik') f += ' contrast(1.12) saturate(1.05)';
+      video.style.filter = f.trim();
+    }
+
+    function toggleFlash() {
+      isFlash = !isFlash;
+      document.getElementById('btn-flash').classList.toggle('active', isFlash);
+    }
+
+    function toggleLive() {
+      isLive = !isLive;
+      document.getElementById('btn-live').classList.toggle('active', isLive);
+      liveBadge.classList.toggle('show', isLive);
+    }
+
+    function toggleLog() {
+      isLog = !isLog;
+      document.getElementById('btn-log').classList.toggle('active', isLog);
+      applyFilters();
+    }
+
+    function setZoom(val, btn) {
+      currentZoom = val;
+      video.style.transform = `scale(${val})`;
+      document.querySelectorAll('.zoom-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function setLUT(lut, btn) {
+      currentLUT = lut;
+      document.querySelectorAll('.lut-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyFilters();
+    }
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (mode === 'video' || mode === 'sinematik') {
+        shutterInner.classList.add('video-mode');
+      } else {
+        shutterInner.classList.remove('video-mode', 'recording');
+        isRecording = false;
+      }
+      applyFilters();
+    }
+
+    function showFocus(e) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ring = document.getElementById('focus-ring');
+      ring.style.left = (e.clientX - rect.left) + 'px';
+      ring.style.top = (e.clientY - rect.top) + 'px';
+      ring.classList.add('show');
+      setTimeout(() => ring.classList.remove('show'), 800);
+    }
+
+    function capture() {
+      if (currentMode === 'video' || currentMode === 'sinematik') {
+        isRecording = !isRecording;
+        shutterInner.classList.toggle('recording', isRecording);
+        return;
+      }
+
+      if (isFlash) {
+        flashOverlay.style.opacity = '0.9';
+        setTimeout(() => flashOverlay.style.opacity = '0', 160);
+      }
+
+      const w = video.videoWidth || 1280;
+      const h = video.videoHeight || 720;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.filter = video.style.filter || 'none';
+      ctx.drawImage(video, 0, 0, w, h);
+
+      lastPhotoUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const preview = document.getElementById('thumb-preview');
+      preview.innerHTML = `<img src="${lastPhotoUrl}" alt="Hasil" />`;
+    }
+
+    function downloadLast() {
+      if (!lastPhotoUrl) return;
+      const a = document.createElement('a');
+      a.href = lastPhotoUrl;
+      a.download = `Claricam_${Date.now()}.jpg`;
+      a.click();
+    }
+  </script>
 </body>
 </html>
